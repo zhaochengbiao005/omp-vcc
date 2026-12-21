@@ -1,5 +1,7 @@
 # omp-vcc
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/zhaochengbiao005/mitnc/blob/main/LICENSE)
+
 Algorithmic, zero-LLM conversation compaction and lossless recall engine ported from `sting8k/pi-vcc` (VCC, arXiv:2603.29678) for **`@oh-my-pi/pi-coding-agent` v19.8.6**.
 
 ## Highlights
@@ -75,3 +77,8 @@ bun install --ignore-scripts
 bun run typecheck
 bun test
 ```
+
+## License
+
+Licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE) (`LicenseRef-MITNC-1.0`).
+

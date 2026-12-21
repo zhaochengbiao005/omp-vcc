@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Algorithmic zero-LLM conversation compaction and lossless recall engine for @oh-my-pi/pi-coding-agent (omp 19.8.6)",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "main": "./index.ts",
   "files": [
     "index.ts",
     "src/",
+    "LICENSE",
     "README.md"
   ],
   "keywords": [
