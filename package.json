@@ -1,0 +1,69 @@
+{
+  "name": "omp-vcc",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Algorithmic zero-LLM conversation compaction and lossless recall engine for @oh-my-pi/pi-coding-agent (omp 19.8.6)",
+  "license": "MIT",
+  "main": "./index.ts",
+  "files": [
+    "index.ts",
+    "src/",
+    "README.md"
+  ],
+  "keywords": [
+    "oh-my-pi",
+    "omp",
+    "omp-plugin",
+    "pi-extension",
+    "vcc",
+    "compaction",
+    "recall"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test tests"
+  },
+  "peerDependencies": {
+    "@oh-my-pi/pi-coding-agent": "^19.8.6"
+  },
+  "devDependencies": {
+    "@oh-my-pi/pi-coding-agent": "19.8.6",
+    "@types/bun": "latest",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  },
+  "omp": {
+    "name": "omp-vcc",
+    "description": "Algorithmic zero-LLM compaction & lossless recall engine for omp 19.8.6",
+    "extensions": [
+      "./index.ts"
+    ],
+    "settings": {
+      "overrideDefaultCompaction": {
+        "type": "boolean",
+        "default": true,
+        "description": "Handle all compactions (threshold/overflow/idle/manual) with VCC; when false, only explicit /omp-vcc uses VCC"
+      },
+      "summarizeBranches": {
+        "type": "boolean",
+        "default": true,
+        "description": "Use VCC for /tree branch summaries when the user requests a summary"
+      },
+      "smartKeepTail": {
+        "type": "boolean",
+        "default": true,
+        "description": "Expand default keep:1 tail when < 5k tokens up to 25k tokens"
+      },
+      "debug": {
+        "type": "boolean",
+        "default": false,
+        "description": "Write compaction diagnostics snapshot to os.tmpdir()/omp-vcc-debug.json"
+      }
+    }
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
