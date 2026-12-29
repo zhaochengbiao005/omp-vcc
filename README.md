@@ -2,13 +2,13 @@
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/zhaochengbiao005/mitnc/blob/main/LICENSE)
 
-Algorithmic, zero-LLM conversation compaction and lossless recall engine ported from `sting8k/pi-vcc` (VCC, arXiv:2603.29678) for **`@oh-my-pi/pi-coding-agent` v19.8.6**.
+Algorithmic, zero-LLM conversation compaction and lossless recall engine ported from `sting8k/pi-vcc` (VCC, arXiv:2603.29678) for **`@oh-my-pi/pi-coding-agent` v19.8.15+**.
 
 ## Highlights
 
 - **Zero-LLM Compaction**: Deterministic `normalize → filter-noise → build-sections → rank → format` pipeline with incremental multi-compaction merging (`[Files And Changes]`, `[Commits]`, `[Tracked Commands]`, `[User Messages]`, ranked brief transcript, and `shortSummary`).
 - **Safe Pass-Through Contract**: When `overrideDefaultCompaction: false` or `ctx.model.provider` matches `skipForProviders` (case-insensitive), `session_before_compact` returns `undefined` (never `{ cancel: true }`), allowing omp's `compaction.methodOrder` fallback chain to run without silent context overflow.
-- **omp 19.8.6 Native Compaction Paths**:
+- **omp Native Compaction Paths**:
   - `compaction.midTurnEnabled`: Protects atomic `toolCall ↔ toolResult` pairs and in-flight tool calls from split cuts.
   - `compaction.idleEnabled`: Guards all UI calls with `ctx.hasUI && ctx.mode === "tui"` and never emits spurious continuation prompts.
   - `reset_boundary` (`/clear`): Drops pre-reset entries and stale summaries cleanly.
@@ -20,7 +20,7 @@ Algorithmic, zero-LLM conversation compaction and lossless recall engine ported 
 
 ## Local Installation (`omp plugin link`)
 
-Link this directory directly into omp 19.8.6:
+Link this directory directly into omp 19.8.15+:
 
 ```sh
 omp plugin link /path/to/omp-vcc

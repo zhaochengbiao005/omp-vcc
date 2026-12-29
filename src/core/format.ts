@@ -84,7 +84,7 @@ export const formatSummary = (data: SectionData, options: FormatSummaryOptions =
   return wrapLongLines(parts.join("\n\n---\n\n"));
 };
 
-/** Compact one-line summary for omp 19.8.6 CompactionResult.shortSummary UI dividers. */
+/** Compact one-line summary for omp 19.8.15 CompactionResult.shortSummary UI dividers. */
 export const buildShortSummary = (opts: {
   summarized: number;
   keptUserTurns: number;

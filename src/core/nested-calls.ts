@@ -6,8 +6,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /**
  * Extract nested calls recorded on a toolResult message:
  * 1. Upstream Pi `msg.nestedCalls.calls`
- * 2. omp 19.8.6 `msg.details.toolCommands` (embedded bash tool dispatches)
- * 3. omp 19.8.6 `msg.details.changes` (embedded bash/eval file edit/write dispatches)
+ * 2. omp 19.8.15 `msg.details.toolCommands` (embedded bash tool dispatches)
+ * 3. omp 19.8.15 `msg.details.changes` (embedded bash/eval file edit/write dispatches)
  */
 export const nestedCallsOf = (msg: unknown): NestedCall[] => {
   if (!isRecord(msg) || msg.role !== "toolResult") return [];
@@ -27,7 +27,7 @@ export const nestedCallsOf = (msg: unknown): NestedCall[] => {
     }
   }
 
-  // 2 & 3. omp 19.8.6 BashToolDetails / EvalToolDetails toolCommands & changes
+  // 2 & 3. omp 19.8.15 BashToolDetails / EvalToolDetails toolCommands & changes
   const details = isRecord(msg.details) ? msg.details : undefined;
   if (details) {
     const dispatches: unknown[] = [];
@@ -37,12 +37,21 @@ export const nestedCallsOf = (msg: unknown): NestedCall[] => {
     for (const dispatch of dispatches) {
       if (!isRecord(dispatch) || typeof dispatch.tool !== "string" || !dispatch.tool) continue;
       if (dispatch.mode === "help") continue;
-      const args = isRecord(dispatch.args) ? dispatch.args : {};
-      const exitCode = typeof dispatch.exitCode === "number" ? dispatch.exitCode : 0;
+      const args = isRecord(dispatch.args) ? { ...dispatch.args } : {};
+      // 19.8.15 stores the wrapped tool result in \`inner\`. Use its file
+      // targets when the dispatch itself has no path arguments.
+      const inner = isRecord(dispatch.inner) ? dispatch.inner : undefined;
+      const innerPaths = [inner?.path, inner?.resolvedPath, inner?.sourcePath, inner?.move]
+        .filter((path): path is string => typeof path === "string" && path.trim() !== "");
+      if (innerPaths.length > 0 && !args.path && !args.file_path && !args.filePath && !args.file && !args.paths && !args.files) {
+        args.path = innerPaths[0];
+        if (innerPaths.length > 1) args.paths = innerPaths;
+      }
+      const exitCode = typeof dispatch.exitCode === "number" ? dispatch.exitCode : undefined;
       out.push({
         name: dispatch.tool,
         args,
-        ...(exitCode !== 0 ? { status: "error" as const } : {}),
+        ...(exitCode !== undefined && exitCode !== 0 ? { status: "error" as const } : {}),
       });
     }
   }
@@ -55,7 +64,7 @@ export const nestedRecordIncomplete = (msg: unknown): boolean =>
   isRecord(msg) && isRecord(msg.nestedCalls) && msg.nestedCalls.complete === false;
 
 /**
- * Extract extra file paths reported on toolResult `details` (e.g. omp 19.8.6
+ * Extract extra file paths reported on toolResult `details` (e.g. omp 19.8.15
  * `ast_edit` `details.files` and `details.fileReplacements[].path`).
  */
 export const extractResultFiles = (msg: unknown): string[] => {
@@ -70,7 +79,24 @@ export const extractResultFiles = (msg: unknown): string[] => {
   }
   if (Array.isArray(details.fileReplacements)) {
     for (const item of details.fileReplacements) {
-      if (isRecord(item)) add(item.path);
+      if (isRecord(item)) {
+        add(item.path);
+        add(item.sourcePath);
+        add(item.resolvedPath);
+        add(item.move);
+      }
+    }
+  }
+  for (const key of ["path", "resolvedPath", "sourcePath", "move"] as const) add(details[key]);
+  if (Array.isArray(details.editedPaths)) {
+    for (const path of details.editedPaths) add(path);
+  }
+  if (Array.isArray(details.perFileResults)) {
+    for (const item of details.perFileResults) {
+      if (!isRecord(item)) continue;
+      add(item.path);
+      add(item.sourcePath);
+      add(item.move);
     }
   }
   return files;
@@ -106,6 +132,11 @@ export const withNestedCalls = (blocks: NormalizedBlock[]): NormalizedBlock[] =>
               name: n.name,
               args: n.args,
               sourceIndex: b.sourceIndex,
+              result: {
+                text: n.error ?? b.result?.text ?? "",
+                isError: Boolean(n.status),
+                ...(b.nested && b.nested.length > 1 ? { shared: true } : {}),
+              },
             }),
           ),
         ]

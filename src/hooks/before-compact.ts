@@ -1,6 +1,7 @@
 import type { ExtensionAPI, SessionEntry } from "@oh-my-pi/pi-coding-agent";
 import { writeFileSync } from "node:fs";
 import { compileRanked } from "../core/summarize";
+import { succeededFileOps } from "../core/file-ops";
 import { normalize } from "../core/normalize";
 import { buildShortSummary } from "../core/format";
 import { getSessionGlobalIndexById } from "../core/global-indices";
@@ -155,7 +156,7 @@ export const findActiveCompactionIndex = (
 };
 
 /**
- * Collect live messages on the branch, strictly respecting omp 19.8.6's
+ * Collect live messages on the branch, strictly respecting omp 19.8.15's
  * `reset_boundary` (`/clear`) and prior `compaction.firstKeptEntryId`.
  */
 export const collectLiveMessages = (branchEntries: readonly SessionEntryLike[]): EntryWithMessage[] => {
@@ -542,7 +543,7 @@ export const registerBeforeCompactHook = (pi: ExtensionAPI, state: SessionStateS
     if (messages.length !== event.messages.length) return { messages };
   });
 
-  // Track omp 19.8.6 automatic compaction trigger reason (threshold / overflow / idle / incomplete)
+  // Track omp 19.8.15 automatic compaction trigger reason (threshold / overflow / idle / incomplete)
   // scoped strictly to this extension instance + sessionId.
   pi.on("auto_compaction_start", (event, ctx) => {
     const key = state.resolveKey(ctx);
@@ -684,7 +685,10 @@ export const registerBeforeCompactHook = (pi: ExtensionAPI, state: SessionStateS
       messages,
       sourceIndices,
       previousSummary: effectivePreviousSummary,
-      fileOps: extractFileOpsSets(preparation.fileOps),
+      fileOps: succeededFileOps(
+        preparation.fileOps,
+        entries.flatMap((entry) => (entry.type === "message" && isRecord(entry.message) ? [entry.message] : [])),
+      ),
       trackCommands: settings.trackCommands,
       ranking: {
         maxBriefChars: Math.round(RANKED_BRIEF_BUDGET_TOKENS * tokenEstimate.charsPerToken),

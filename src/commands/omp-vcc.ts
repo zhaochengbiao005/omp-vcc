@@ -28,7 +28,7 @@ const runManualVccCompact = async (
   const sentinel = buildSentinel(keepUserTurns);
   let succeeded = false;
   try {
-    // omp 19.8.6 ctx.compact(string | CompactOptions): passing the sentinel string
+    // omp 19.8.15 ctx.compact(string | CompactOptions): passing the sentinel string
     // forwards customInstructions into session_before_compact while running the
     // host's standard compaction persistence pipeline.
     await ctx.compact(sentinel);

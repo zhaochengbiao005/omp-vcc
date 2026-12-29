@@ -2,6 +2,7 @@ import type { NestedCall, NormalizedBlock } from "../types";
 import { clip, firstLine, textOf } from "./content";
 import { extractResultFiles, nestedCallsOf } from "./nested-calls";
 import { sanitize } from "./sanitize";
+import { outcomesByCall } from "./tool-results";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -10,10 +11,11 @@ interface PairedResultInfo {
   nested?: NestedCall[];
   resultSummary?: string;
   resultFiles?: string[];
+  result?: { text: string; isError: boolean };
 }
 
 const summarizeTaskResult = (res: Record<string, unknown>): string | undefined => {
-  // omp 19.8.6 TaskToolDetails: { results: SingleResult[] }
+  // omp 19.8.15 TaskToolDetails: { results: SingleResult[] }
   if (isRecord(res.details) && Array.isArray(res.details.results) && res.details.results.length > 0) {
     const items: string[] = [];
     for (const r of res.details.results.slice(0, 4)) {
@@ -50,34 +52,21 @@ const summarizeTaskResult = (res: Record<string, unknown>): string | undefined =
  */
 const pairToolResults = (messages: readonly unknown[]): Map<unknown, PairedResultInfo> => {
   const byPart = new Map<unknown, PairedResultInfo>();
+  const outcomes = outcomesByCall(messages);
   for (let i = 0; i < messages.length; i++) {
     const msg = messages[i];
     if (!isRecord(msg) || msg.role !== "assistant" || !Array.isArray(msg.content)) continue;
-    const open = new Map<string, { part: unknown; name: string }>();
     for (const part of msg.content) {
-      if (isRecord(part) && part.type === "toolCall" && typeof part.id === "string") {
-        open.set(part.id, { part, name: typeof part.name === "string" ? part.name : "" });
-      }
-    }
-    for (let j = i + 1; j < messages.length && open.size > 0; j++) {
-      const res = messages[j];
-      if (!isRecord(res)) continue;
-      if (res.role === "assistant") break;
-      if (res.role !== "toolResult" || typeof res.toolCallId !== "string" || !open.has(res.toolCallId)) continue;
-
-      const { part, name } = open.get(res.toolCallId)!;
-      const nested = nestedCallsOf(res);
-      const resultFiles = extractResultFiles(res);
-      const resultSummary = name.toLowerCase() === "task" ? summarizeTaskResult(res) : undefined;
-
-      if (nested.length > 0 || resultFiles.length > 0 || resultSummary) {
-        byPart.set(part, {
-          ...(nested.length > 0 ? { nested } : {}),
-          ...(resultFiles.length > 0 ? { resultFiles } : {}),
-          ...(resultSummary ? { resultSummary } : {}),
-        });
-      }
-      open.delete(res.toolCallId);
+      if (!isRecord(part) || part.type !== "toolCall") continue;
+      const outcome = outcomes.get(part);
+      if (!outcome) continue;
+      const res = outcome.message;
+      const name = typeof part.name === "string" ? part.name : "";
+      const nested = res ? nestedCallsOf(res) : [];
+      const resultFiles = res && !outcome.isError ? extractResultFiles(res) : [];
+      const resultSummary = res && name.toLowerCase() === "task" ? summarizeTaskResult(res) : undefined;
+      const resultText = res ? sanitize(textOf(res.content)) : "";
+      byPart.set(part, { result: { text: resultText, isError: outcome.isError }, ...(nested.length > 0 ? { nested } : {}), ...(resultFiles.length > 0 ? { resultFiles } : {}), ...(resultSummary ? { resultSummary } : {}) });
     }
   }
   return byPart;
@@ -155,6 +144,7 @@ const normalizeOne = (
           kind: "tool_call",
           name: typeof part.name === "string" ? part.name : "",
           args,
+          ...(paired?.result ? { result: paired.result } : {}),
           sourceIndex: msgIndex,
           ...(paired?.nested ? { nested: paired.nested } : {}),
           ...(paired?.resultSummary ? { resultSummary: paired.resultSummary } : {}),

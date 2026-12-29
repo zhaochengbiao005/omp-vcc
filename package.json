@@ -2,7 +2,7 @@
   "name": "omp-vcc",
   "version": "1.0.0",
   "type": "module",
-  "description": "Algorithmic zero-LLM conversation compaction and lossless recall engine for @oh-my-pi/pi-coding-agent (omp 19.8.6)",
+  "description": "Algorithmic zero-LLM conversation compaction and lossless recall engine for @oh-my-pi/pi-coding-agent (omp 19.8.15)",
   "license": "SEE LICENSE IN LICENSE",
   "main": "./index.ts",
   "files": [
@@ -25,17 +25,17 @@
     "test": "bun test tests"
   },
   "peerDependencies": {
-    "@oh-my-pi/pi-coding-agent": "^19.8.6"
+    "@oh-my-pi/pi-coding-agent": "^19.8.15"
   },
   "devDependencies": {
-    "@oh-my-pi/pi-coding-agent": "19.8.6",
+    "@oh-my-pi/pi-coding-agent": "19.8.15",
     "@types/bun": "latest",
     "@types/node": "^22.0.0",
     "typescript": "^5.8.0"
   },
   "omp": {
     "name": "omp-vcc",
-    "description": "Algorithmic zero-LLM compaction & lossless recall engine for omp 19.8.6",
+    "description": "Algorithmic zero-LLM compaction & lossless recall engine for omp 19.8.15",
     "extensions": [
       "./index.ts"
     ],

@@ -133,7 +133,7 @@ export const extractFiles = (
       extractPythonCodeFiles(b.code, act);
       continue;
     }
-    if (b.kind !== "tool_call") continue;
+    if (b.kind !== "tool_call" || b.result?.isError) continue;
     const lower = b.name.toLowerCase();
 
     // omp native `lsp` tool: classify read vs write based on action + apply flag

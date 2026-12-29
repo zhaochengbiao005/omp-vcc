@@ -21,6 +21,12 @@ export const isCountedMessageEntry = (entry: unknown): entry is {
   return e.type === "message" && e.message != null && typeof e.message === "object";
 };
 
+export const isHiddenFromRecall = (message: unknown): boolean => {
+  if (!message || typeof message !== "object") return false;
+  const value = message as Record<string, unknown>;
+  return value.role === "system" || (value.role === "bashExecution" && value.excludeFromContext === true);
+};
+
 /** `customType` of the messages posted by `/vcc-recall`, `/vcc-stats`, `/vcc-config`. */
 export const RECALL_COMMAND_TYPE = "vcc-recall";
 export const STATS_COMMAND_TYPE = "vcc-stats";
@@ -125,7 +131,7 @@ export const createGlobalIndexBuilder = (skipCustomTypes: readonly string[] = []
       if (id) setRef(id, index);
 
       // System entries occupy a #N slot for stability, but recall never shows them.
-      if (entry.message.role === "system") {
+      if (isHiddenFromRecall(entry.message)) {
         setShownAt(id, parentAt);
         if (parentAt === undefined) wait(id, repeated, carried);
         return { index };

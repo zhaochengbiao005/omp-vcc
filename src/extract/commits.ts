@@ -85,20 +85,24 @@ const hashForSubject = (results: string[], message: string, cutShort = false): s
 };
 
 const BRACKET_HASH_RE = /\[(?:detached HEAD|\S+)(?: \(root-commit\))? ([0-9a-f]{7,12})\]/;
-const HASH_RANGE_RE = /\b([0-9a-f]{7,12})\.\.([0-9a-f]{7,12})\b/;
+const PUSHED_RE = /\b[0-9a-f]{7,12}\.{2,3}([0-9a-f]{7,12})\s+\S+\s+->\s+(?!\S*\/\S+(?:\s|$))/;
 const BARE_HASH_LINE_RE = /^\s*(?:ok\s+)?([0-9a-f]{7,12})\s*$/m;
+const MIN_CUT_SUBJECT = 40;
 
 const hashFromResults = (results: string[], message: string): string | undefined => {
   for (const text of results) {
     const hash =
       hashForSubject([text], message, true) ??
       text.match(BRACKET_HASH_RE)?.[1] ??
-      text.match(HASH_RANGE_RE)?.[2] ??
+      text.match(PUSHED_RE)?.[1] ??
       text.match(BARE_HASH_LINE_RE)?.[1];
     if (hash) return hash;
   }
   return undefined;
 };
+
+const hashFromCutSubject = (results: string[], message: string): string | undefined =>
+  hashForSubject(results, message, true);
 
 /**
  * Extract git commits from bash tool calls, omp `bashExecution` blocks,
@@ -111,17 +115,20 @@ export const extractCommits = (input: NormalizedBlock[]): CommitInfo[] => {
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
     let cmd = "";
-    const results: string[] = [];
+    let output = "";
+    let failed = false;
 
     if (b.kind === "tool_call" && /^bash$/i.test(b.name)) {
       cmd = typeof b.args.command === "string" ? b.args.command : "";
-      for (let j = i + 1; j < Math.min(blocks.length, i + 3); j++) {
-        const r = blocks[j];
-        if (r.kind === "tool_result") results.push(r.text);
-      }
+      // The normalized call carries only its own paired result. This avoids
+      // assigning a hash from a neighboring tool call. An unpaired call is
+      // retained without a hash because its outcome is unknown.
+      output = b.result?.text ?? "";
+      failed = b.result?.isError === true;
     } else if (b.kind === "bash") {
       cmd = b.command;
-      if (b.output) results.push(b.output);
+      output = b.output;
+      failed = b.exitCode !== undefined && b.exitCode !== 0;
     } else {
       continue;
     }
@@ -132,8 +139,20 @@ export const extractCommits = (input: NormalizedBlock[]): CommitInfo[] => {
     for (const seg of segments) {
       const message = subjectOf(seg);
       if (!message) continue;
-      const hash =
-        segments.length === 1 ? hashFromResults(results, message) : hashForSubject(results, message);
+      const results = output ? [output] : [];
+      if (failed) {
+        const exact = hashForSubject(results, message, false);
+        const cut = hashFromCutSubject(results, message);
+        const subjectStart = message.slice(0, MIN_CUT_SUBJECT);
+        const hasLongCutEvidence = subjectStart.length >= MIN_CUT_SUBJECT &&
+          results.some((text) => text.split("\n").some((line) => line.includes(subjectStart) && /(?:\.\.\.|…)\s*$/.test(line)));
+        if (!exact && (!cut || !hasLongCutEvidence)) continue;
+      }
+      const hash = failed
+        ? hashForSubject(results, message, false) ?? hashFromCutSubject(results, message)
+        : segments.length === 1 && (b.kind !== "tool_call" || b.result?.shared !== true)
+          ? hashFromResults(results, message)
+          : hashForSubject(results, message);
 
       const dup = commits.find((c) => c.message === message && (!c.hash || !hash || c.hash === hash));
       if (!dup) commits.push({ hash, message });

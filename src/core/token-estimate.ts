@@ -81,7 +81,7 @@ export const estimateMessageContentChars = (content: unknown): number => {
   }, 0);
 };
 
-/** Estimate total character length for any omp 19.8.6 AgentMessage shape. */
+/** Estimate total character length for any omp 19.8.15 AgentMessage shape. */
 export const estimateAgentMessageChars = (message: unknown): number => {
   if (!message || typeof message !== "object") return 0;
   const m = message as Record<string, unknown>;

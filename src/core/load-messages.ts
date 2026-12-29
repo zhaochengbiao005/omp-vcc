@@ -3,6 +3,7 @@ import { forEachJsonlLine } from "./jsonl";
 import {
   createGlobalIndexBuilder,
   isExtensionMessageEntry,
+  isHiddenFromRecall,
   type IndexSessionManagerLike,
 } from "./global-indices";
 
@@ -62,7 +63,7 @@ const createMessageLoader = (
     }
 
     const msg = isRecord(entry.message) ? entry.message : undefined;
-    if (onPath && msg && msg.role !== "system") {
+    if (onPath && msg && !isHiddenFromRecall(msg)) {
       rendered.push(renderMessage(msg, place.index, full));
       rawMessages.push(msg);
     }
@@ -109,7 +110,7 @@ export const loadAllMessages = (
 };
 
 /**
- * Memory-first session loader for omp 19.8.6:
+ * Memory-first session loader for omp 19.8.15:
  * 1. Reads from `sessionManager.getEntries()` (full tree, preserves global `#N` across branches)
  * 2. Falls back to `sessionManager.getBranch()` if `getEntries()` is absent/empty
  * 3. Falls back to `sessionManager.getSessionFile()` JSONL only when in-memory entries are empty

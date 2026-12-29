@@ -11,7 +11,7 @@ import { registerVccStatsCommand } from "./src/commands/vcc-stats";
 import { registerVccConfigCommand } from "./src/commands/vcc-config";
 
 /**
- * omp-vcc extension entry point for `@oh-my-pi/pi-coding-agent` v19.8.6.
+ * omp-vcc extension entry point for `@oh-my-pi/pi-coding-agent` v19.8.15.
  *
  * All mutable runtime state is strictly scoped inside this factory closure and
  * partitioned by `sessionId`, preventing any cross-talk when omp rebinds this

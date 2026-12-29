@@ -11,8 +11,8 @@ export interface FileOps {
 /**
  * A tool call another tool made while it ran:
  * - Pi-style `nestedCalls.calls` on a toolResult
- * - omp 19.8.6 `details.toolCommands` (embedded bash tool commands)
- * - omp 19.8.6 `details.changes` (embedded bash/eval file edits/writes)
+ * - omp 19.8.15 `details.toolCommands` (embedded bash tool commands)
+ * - omp 19.8.15 `details.changes` (embedded bash/eval file edits/writes)
  */
 export interface NestedCall {
   name: string;
@@ -30,6 +30,7 @@ export type NormalizedBlock =
       args: Record<string, unknown>;
       sourceIndex?: number;
       nested?: NestedCall[];
+      result?: { text: string; isError: boolean; shared?: boolean };
       /** Concise paired result summary (used e.g. for `task` subagent outputs). */
       resultSummary?: string;
       /** Extra file paths reported by tool result details (e.g. `ast_edit` `details.files`). */
