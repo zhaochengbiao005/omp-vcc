@@ -1,4 +1,5 @@
 import type { NestedCall, NormalizedBlock } from "../types";
+import { sanitize } from "./sanitize";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -6,8 +7,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /**
  * Extract nested calls recorded on a toolResult message:
  * 1. Upstream Pi `msg.nestedCalls.calls`
- * 2. omp 19.8.15 `msg.details.toolCommands` (embedded bash tool dispatches)
- * 3. omp 19.8.15 `msg.details.changes` (embedded bash/eval file edit/write dispatches)
+ * 2. omp 19.9.1 `msg.details.toolCommands` (embedded bash tool dispatches)
+ * 3. omp 19.9.1 `msg.details.changes` (embedded bash/eval file edit/write dispatches)
  */
 export const nestedCallsOf = (msg: unknown): NestedCall[] => {
   if (!isRecord(msg) || msg.role !== "toolResult") return [];
@@ -27,7 +28,7 @@ export const nestedCallsOf = (msg: unknown): NestedCall[] => {
     }
   }
 
-  // 2 & 3. omp 19.8.15 BashToolDetails / EvalToolDetails toolCommands & changes
+  // 2 & 3. omp 19.9.1 BashToolDetails / EvalToolDetails toolCommands & changes
   const details = isRecord(msg.details) ? msg.details : undefined;
   if (details) {
     const dispatches: unknown[] = [];
@@ -64,8 +65,9 @@ export const nestedRecordIncomplete = (msg: unknown): boolean =>
   isRecord(msg) && isRecord(msg.nestedCalls) && msg.nestedCalls.complete === false;
 
 /**
- * Extract extra file paths reported on toolResult `details` (e.g. omp 19.8.15
- * `ast_edit` `details.files` and `details.fileReplacements[].path`).
+ * Extract extra file paths reported on toolResult `details` (e.g. omp 19.9.1
+ * `ast_edit` `details.files`, `details.fileReplacements[].path`, and eval
+ * `details.mediaPaths`).
  */
 export const extractResultFiles = (msg: unknown): string[] => {
   if (!isRecord(msg) || msg.role !== "toolResult" || !isRecord(msg.details)) return [];
@@ -76,6 +78,9 @@ export const extractResultFiles = (msg: unknown): string[] => {
   };
   if (Array.isArray(details.files)) {
     for (const f of details.files) add(f);
+  }
+  if (Array.isArray(details.mediaPaths)) {
+    for (const f of details.mediaPaths) add(f);
   }
   if (Array.isArray(details.fileReplacements)) {
     for (const item of details.fileReplacements) {
@@ -120,25 +125,29 @@ export const toolCallsOf = (msg: unknown): { name: string; arguments: Record<str
 /**
  * Expand tool calls with their nested calls as peer tool_call blocks under
  * the parent's `#N` so extractors (files, commits, tracked commands) see them.
+ * Failed/unfinished nested calls carry only their own recorded `error` text
+ * (never the script's combined output); succeeded calls share one `result`
+ * object reference (marked `shared` when the script made multiple calls) so
+ * commit extractors consume each output line at most once.
  */
 export const withNestedCalls = (blocks: NormalizedBlock[]): NormalizedBlock[] =>
-  blocks.flatMap((b): NormalizedBlock[] =>
-    b.kind === "tool_call" && b.nested?.length
-      ? [
-          b,
-          ...b.nested.map(
-            (n): NormalizedBlock => ({
-              kind: "tool_call",
-              name: n.name,
-              args: n.args,
-              sourceIndex: b.sourceIndex,
-              result: {
-                text: n.error ?? b.result?.text ?? "",
-                isError: Boolean(n.status),
-                ...(b.nested && b.nested.length > 1 ? { shared: true } : {}),
-              },
-            }),
-          ),
-        ]
-      : [b],
-  );
+  blocks.flatMap((b): NormalizedBlock[] => {
+    if (b.kind !== "tool_call" || !b.nested?.length) return [b];
+    const succeeded = {
+      text: b.result?.text ?? "",
+      isError: false,
+      ...(b.nested.length > 1 ? { shared: true } : {}),
+    };
+    return [
+      b,
+      ...b.nested.map(
+        (n): NormalizedBlock => ({
+          kind: "tool_call",
+          name: n.name,
+          args: n.args,
+          sourceIndex: b.sourceIndex,
+          result: n.status ? { text: sanitize(n.error ?? ""), isError: true } : succeeded,
+        }),
+      ),
+    ];
+  });

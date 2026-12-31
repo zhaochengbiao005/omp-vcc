@@ -156,7 +156,7 @@ export const findActiveCompactionIndex = (
 };
 
 /**
- * Collect live messages on the branch, strictly respecting omp 19.8.15's
+ * Collect live messages on the branch, strictly respecting omp 19.9.1's
  * `reset_boundary` (`/clear`) and prior `compaction.firstKeptEntryId`.
  */
 export const collectLiveMessages = (branchEntries: readonly SessionEntryLike[]): EntryWithMessage[] => {
@@ -518,21 +518,6 @@ const readCompactionReason = (
   };
 };
 
-const extractFileOpsSets = (
-  fileOps: unknown,
-): { readFiles: string[]; modifiedFiles: string[] } => {
-  if (!isRecord(fileOps)) return { readFiles: [], modifiedFiles: [] };
-  const toArr = (v: unknown): string[] => {
-    if (v instanceof Set) return [...v].filter((x): x is string => typeof x === "string");
-    if (Array.isArray(v)) return v.filter((x): x is string => typeof x === "string");
-    return [];
-  };
-  return {
-    readFiles: toArr(fileOps.read),
-    modifiedFiles: [...toArr(fileOps.written), ...toArr(fileOps.edited)],
-  };
-};
-
 export const registerBeforeCompactHook = (pi: ExtensionAPI, state: SessionStateStore): void => {
   // Strip legacy pi-vcc auto-continue markers if present in imported sessions.
   pi.on("context", (event) => {
@@ -543,7 +528,7 @@ export const registerBeforeCompactHook = (pi: ExtensionAPI, state: SessionStateS
     if (messages.length !== event.messages.length) return { messages };
   });
 
-  // Track omp 19.8.15 automatic compaction trigger reason (threshold / overflow / idle / incomplete)
+  // Track omp 19.9.1 automatic compaction trigger reason (threshold / overflow / idle / incomplete)
   // scoped strictly to this extension instance + sessionId.
   pi.on("auto_compaction_start", (event, ctx) => {
     const key = state.resolveKey(ctx);
@@ -687,7 +672,9 @@ export const registerBeforeCompactHook = (pi: ExtensionAPI, state: SessionStateS
       previousSummary: effectivePreviousSummary,
       fileOps: succeededFileOps(
         preparation.fileOps,
-        entries.flatMap((entry) => (entry.type === "message" && isRecord(entry.message) ? [entry.message] : [])),
+        entries
+          .slice(lastResetIdx + 1)
+          .flatMap((entry) => (entry.type === "message" && isRecord(entry.message) ? [entry.message] : [])),
       ),
       trackCommands: settings.trackCommands,
       ranking: {

@@ -110,7 +110,7 @@ export const loadAllMessages = (
 };
 
 /**
- * Memory-first session loader for omp 19.8.15:
+ * Memory-first session loader for omp 19.9.1:
  * 1. Reads from `sessionManager.getEntries()` (full tree, preserves global `#N` across branches)
  * 2. Falls back to `sessionManager.getBranch()` if `getEntries()` is absent/empty
  * 3. Falls back to `sessionManager.getSessionFile()` JSONL only when in-memory entries are empty

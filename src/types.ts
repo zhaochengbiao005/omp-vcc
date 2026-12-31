@@ -11,8 +11,8 @@ export interface FileOps {
 /**
  * A tool call another tool made while it ran:
  * - Pi-style `nestedCalls.calls` on a toolResult
- * - omp 19.8.15 `details.toolCommands` (embedded bash tool commands)
- * - omp 19.8.15 `details.changes` (embedded bash/eval file edits/writes)
+ * - omp 19.9.1 `details.toolCommands` (embedded bash tool commands)
+ * - omp 19.9.1 `details.changes` (embedded bash/eval file edits/writes)
  */
 export interface NestedCall {
   name: string;

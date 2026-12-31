@@ -15,7 +15,7 @@ interface PairedResultInfo {
 }
 
 const summarizeTaskResult = (res: Record<string, unknown>): string | undefined => {
-  // omp 19.8.15 TaskToolDetails: { results: SingleResult[] }
+  // omp 19.9.1 TaskToolDetails: { results: SingleResult[] }
   if (isRecord(res.details) && Array.isArray(res.details.results) && res.details.results.length > 0) {
     const items: string[] = [];
     for (const r of res.details.results.slice(0, 4)) {

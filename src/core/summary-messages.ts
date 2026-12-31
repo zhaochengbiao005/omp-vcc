@@ -23,7 +23,7 @@ export const isSkippedCustom = (m: unknown, skipCustomTypes: readonly string[]):
 
 /**
  * Convert a session entry into its live AgentMessage form, covering all
- * omp 19.8.15 entry types (`message`, `custom_message`, `branch_summary`).
+ * omp 19.9.1 entry types (`message`, `custom_message`, `branch_summary`).
  * Entries marked `excludeFromContext: true` return null.
  */
 export const toLiveMessage = (entry: SessionEntryLike | unknown): LiveMessage | null => {
@@ -75,7 +75,7 @@ const formatFileMentionSummary = (files: unknown): string => {
 };
 
 /**
- * Convert a single omp 19.8.15 AgentMessage into the summarizer's message shape
+ * Convert a single omp 19.9.1 AgentMessage into the summarizer's message shape
  * while keeping its persisted entry index 1:1 aligned.
  *
  * Returns `undefined` for non-renderable roles (`system`, `developer`) or

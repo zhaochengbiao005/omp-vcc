@@ -21,10 +21,26 @@ export const isCountedMessageEntry = (entry: unknown): entry is {
   return e.type === "message" && e.message != null && typeof e.message === "object";
 };
 
+/**
+ * A counted message recall never shows: `role: "system"` entries and
+ * context-excluded executions/messages (`!!` bash, `$$` python, or excluded
+ * custom notes) that Pi/omp never send to the model. They keep their `#N`
+ * index slot, but nothing is reached through them.
+ */
 export const isHiddenFromRecall = (message: unknown): boolean => {
   if (!message || typeof message !== "object") return false;
   const value = message as Record<string, unknown>;
-  return value.role === "system" || (value.role === "bashExecution" && value.excludeFromContext === true);
+  if (value.role === "system") return true;
+  if (
+    (value.role === "bashExecution" ||
+      value.role === "pythonExecution" ||
+      value.role === "custom" ||
+      value.role === "hookMessage") &&
+    Boolean(value.excludeFromContext)
+  ) {
+    return true;
+  }
+  return false;
 };
 
 /** `customType` of the messages posted by `/vcc-recall`, `/vcc-stats`, `/vcc-config`. */
@@ -48,6 +64,7 @@ export const isExtensionMessageEntry = (
   if (!entry || typeof entry !== "object") return false;
   const e = entry as Record<string, unknown>;
   if (e.type !== "custom_message") return false;
+  if (e.excludeFromContext === true) return false;
   const customType = typeof e.customType === "string" ? e.customType : "";
   if (INTERNAL_VCC_CUSTOM_TYPES.has(customType)) return false;
   if (skipCustomTypes.includes(customType)) return false;

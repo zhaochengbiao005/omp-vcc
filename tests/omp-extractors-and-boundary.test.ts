@@ -15,7 +15,7 @@ import {
   withTempConfigAsync,
 } from "./helpers";
 
-describe("Scenario 5: omp 19.8.15 native tools (ast_edit, lsp, grep, find, python/eval, task, bashExecution) and reset_boundary", () => {
+describe("Scenario 5: omp 19.9.1 native tools (ast_edit, lsp, grep, find, python/eval, task, bashExecution) and reset_boundary", () => {
   test("extracts files, commands, commits, and subagent summaries from omp native tools", () => {
     const messages = [
       { role: "user", content: "Refactor auth handlers with ast_edit, lsp, python, task, and bash" },

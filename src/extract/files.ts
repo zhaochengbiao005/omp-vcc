@@ -152,7 +152,7 @@ export const extractFiles = (
       continue;
     }
 
-    // omp native `python` / `eval` tool
+    // omp native `python` / `eval` tool (including 19.9.1 eval `details.mediaPaths`)
     if (PYTHON_TOOL_NAMES.has(lower)) {
       for (const p of extractPaths(b.args)) {
         if (isMeaningfulPath(p)) act.read.add(p);
@@ -166,6 +166,9 @@ export const extractFiles = (
             extractPythonCodeFiles((cell as Record<string, unknown>).code as string, act);
           }
         }
+      }
+      for (const p of b.resultFiles ?? []) {
+        if (isMeaningfulPath(p)) act.modified.add(p);
       }
       continue;
     }

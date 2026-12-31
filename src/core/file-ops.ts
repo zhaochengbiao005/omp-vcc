@@ -1,11 +1,14 @@
 import type { FileOps } from "../types";
 import { nestedCallsOf } from "./nested-calls";
+import { extractPaths } from "./tool-args";
 import { outcomesByCall } from "./tool-results";
 
 const KINDS = new Map([
   ["read", "read"], ["read_file", "read"], ["view", "read"],
   ["write", "modified"], ["write_file", "modified"],
   ["edit", "modified"], ["edit_file", "modified"],
+  ["ast_edit", "modified"], ["apply_patch", "modified"],
+  ["multiedit", "modified"], ["quick_edit", "modified"], ["target_edit", "modified"],
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -26,12 +29,7 @@ export const succeededFileOps = (rawFileOps: unknown, messages: readonly unknown
     if (typeof name !== "string") return;
     const kind = KINDS.get(name.toLowerCase());
     if (!kind || !isRecord(args)) return;
-    const paths = Array.isArray(args.paths)
-      ? args.paths.filter((path): path is string => typeof path === "string")
-      : typeof args.path === "string"
-        ? [args.path]
-        : [];
-    for (const path of paths) target.add(`${kind}:${path}`);
+    for (const path of extractPaths(args)) target.add(`${kind}:${path}`);
   };
 
   const outcomes = outcomesByCall(messages);

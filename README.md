@@ -2,7 +2,7 @@
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/zhaochengbiao005/mitnc/blob/main/LICENSE)
 
-Algorithmic, zero-LLM conversation compaction and lossless recall engine ported from `sting8k/pi-vcc` (VCC, arXiv:2603.29678) for **`@oh-my-pi/pi-coding-agent` v19.8.15+**.
+Algorithmic, zero-LLM conversation compaction and lossless recall engine ported from `sting8k/pi-vcc` (VCC, arXiv:2603.29678) for **`@oh-my-pi/pi-coding-agent` v19.9.1+**.
 
 ## Highlights
 
@@ -15,12 +15,12 @@ Algorithmic, zero-LLM conversation compaction and lossless recall engine ported 
   - `session_before_tree`: Summarizes abandoned branches when `summarizeBranches: true` and `preparation.userWantsSummary` is true.
 - **Zero Module-Level Mutable State**: All runtime state (per-session stats up to 50 records, staged `/omp-vcc` options, active auto-compaction trigger reason) lives inside the extension factory closure partitioned by `sessionId`, isolating concurrent sessions and `/task`/`/explore`/`/reviewer` subagents.
 - **Memory-First Lossless Recall**: `vcc_recall` and `vcc_stats` use host-injected `pi.zod` with `approval: "read"` (zero third-party runtime dependencies). `vcc_recall` reads directly from `ctx.sessionManager.getBranch()` / `getEntries()` (working seamlessly on in-memory sessions with no JSONL file on disk), with streaming JSONL fallback.
-- **omp Native Tool Extractors**: Recognizes `read`, `write`, `edit`, `ast_edit`, `lsp`, `grep`, `find`/`glob`, `python`/`eval`, `bash`/`bashExecution`, `task` subagents, and embedded `details.toolCommands` / `details.changes` / `nestedCalls`.
+- **omp Native Tool Extractors**: Recognizes `read`, `write`, `edit`, `ast_edit`, `lsp`, `grep`, `find`/`glob`, `python`/`eval` (including `details.mediaPaths`), `bash`/`bashExecution`, `task` subagents, and embedded `details.toolCommands` / `details.changes` / `nestedCalls`.
 - **Cross-Platform**: Uses `node:path` and `node:os` (`os.tmpdir()`) everywhere, with Windows drive-letter and POSIX path normalization.
 
 ## Local Installation (`omp plugin link`)
 
-Link this directory directly into omp 19.8.15+:
+Link this directory directly into omp 19.9.1+:
 
 ```sh
 omp plugin link /path/to/omp-vcc
